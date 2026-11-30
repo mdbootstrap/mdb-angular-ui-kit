@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ApplicationRef, Component, ChangeDetectionStrategy } from '@angular/core';
+import { ApplicationRef, Component, ChangeDetectionStrategy, signal } from '@angular/core';
+import { OverlayContainer } from '@angular/cdk/overlay';
 import { MdbPopoverModule } from './index';
 import { MdbPopoverDirective } from './popover.directive';
 import { By } from '@angular/platform-browser';
@@ -82,6 +83,75 @@ describe('MDB Popover', () => {
       const placement = directive._overlayRef._config.positionStrategy._lastPosition.originY;
       expect(placement).toMatch('top');
     });
+
+    it('should keep a single overlay pane across repeated show and hide', () => {
+      vi.useFakeTimers();
+      const overlayContainerEl = TestBed.inject(OverlayContainer).getContainerElement();
+      const buttonEl = element.querySelector('button');
+
+      for (let i = 0; i < 3; i++) {
+        buttonEl.dispatchEvent(new Event('mouseenter'));
+        vi.runAllTimers();
+        buttonEl.dispatchEvent(new Event('mouseleave'));
+        vi.runAllTimers();
+        buttonEl.dispatchEvent(new Event('mouseenter'));
+        buttonEl.dispatchEvent(new Event('mouseleave'));
+        vi.runAllTimers();
+      }
+      buttonEl.dispatchEvent(new Event('mouseenter'));
+      vi.runAllTimers();
+      fixture.detectChanges();
+
+      expect(overlayContainerEl.querySelectorAll('.cdk-overlay-pane').length).toBe(1);
+      expect(overlayContainerEl.querySelector('.popover-body').textContent).toContain(
+        component.testMdbPopover
+      );
+    });
+
+    it('should remove its overlay when the host is destroyed', () => {
+      vi.useFakeTimers();
+      const overlayContainerEl = TestBed.inject(OverlayContainer).getContainerElement();
+      const buttonEl = element.querySelector('button');
+
+      buttonEl.dispatchEvent(new Event('mouseenter'));
+      vi.runAllTimers();
+      fixture.destroy();
+      vi.runAllTimers();
+
+      expect(overlayContainerEl.querySelector('.cdk-overlay-pane')).toBeNull();
+    });
+
+    it('should keep the original show delay when show is requested again while pending', () => {
+      vi.useFakeTimers();
+      const overlayContainerEl = TestBed.inject(OverlayContainer).getContainerElement();
+      directive = fixture.debugElement
+        .query(By.directive(MdbPopoverDirective))
+        .injector.get(MdbPopoverDirective);
+      directive.delayShow = 500;
+
+      directive.show();
+      vi.advanceTimersByTime(450);
+      directive.show();
+      vi.advanceTimersByTime(50);
+      fixture.detectChanges();
+
+      expect(overlayContainerEl.querySelector('.popover-body')).not.toBeNull();
+    });
+
+    it('should not show when the host is destroyed before the show delay ends', () => {
+      vi.useFakeTimers();
+      const overlayContainerEl = TestBed.inject(OverlayContainer).getContainerElement();
+      directive = fixture.debugElement
+        .query(By.directive(MdbPopoverDirective))
+        .injector.get(MdbPopoverDirective);
+
+      directive.show();
+      directive.show();
+      fixture.destroy();
+
+      expect(() => vi.runAllTimers()).not.toThrow();
+      expect(overlayContainerEl.querySelector('.popover-body')).toBeNull();
+    });
   });
 
   describe('onInit', () => {
@@ -123,33 +193,84 @@ describe('MDB Popover', () => {
     });
 
     it('should prevent open', () => {
-      let fixture: ComponentFixture<TestPopoverComponent3>;
-      let directive: any;
-      let component: any;
-      let element: any;
-
+      vi.useFakeTimers();
       TestBed.configureTestingModule({
         imports: [MdbPopoverModule, NoopAnimationsModule],
         declarations: [TestPopoverComponent3],
         teardown: { destroyAfterEach: false },
       });
-      fixture = TestBed.createComponent(TestPopoverComponent3);
-      component = fixture.componentInstance;
-      element = fixture.nativeElement;
+      const fixture = TestBed.createComponent(TestPopoverComponent3);
       fixture.detectChanges();
 
-      directive = fixture.debugElement
-        .query(By.directive(MdbPopoverDirective))
-        .injector.get(MdbPopoverDirective) as MdbPopoverDirective;
-
-      const onOpen = vi.spyOn(directive, 'show');
-
-      const buttonEl = fixture.nativeElement.querySelector('button');
-
-      buttonEl.dispatchEvent(new Event('click'));
+      fixture.nativeElement.querySelector('button').dispatchEvent(new Event('click'));
+      vi.runAllTimers();
       fixture.detectChanges();
 
-      expect(directive.show).not.toHaveBeenCalled();
+      const overlayContainer = TestBed.inject(OverlayContainer).getContainerElement();
+      expect(overlayContainer.querySelector('mdb-popover')).toBeNull();
+      vi.useRealTimers();
+    });
+  });
+
+  describe('inputs changed after init', () => {
+    let fixture: ComponentFixture<TestDynamicPopoverComponent>;
+    let overlayContainer: HTMLElement;
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      TestBed.configureTestingModule({
+        imports: [MdbPopoverModule, NoopAnimationsModule],
+        declarations: [TestDynamicPopoverComponent],
+      });
+      fixture = TestBed.createComponent(TestDynamicPopoverComponent);
+      overlayContainer = TestBed.inject(OverlayContainer).getContainerElement();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function clickButton(): void {
+      fixture.nativeElement.querySelector('button').click();
+      vi.runAllTimers();
+      fixture.detectChanges();
+    }
+
+    it('should show content that is set after init', () => {
+      fixture.detectChanges();
+
+      fixture.componentInstance.content.set('Late content');
+      fixture.detectChanges();
+      clickButton();
+
+      expect(overlayContainer.querySelector('.popover-body')?.textContent).toContain(
+        'Late content'
+      );
+    });
+
+    it('should show after being enabled', () => {
+      fixture.componentInstance.content.set('Popover content');
+      fixture.componentInstance.disabled.set(true);
+      fixture.detectChanges();
+
+      fixture.componentInstance.disabled.set(false);
+      fixture.detectChanges();
+      clickButton();
+
+      expect(overlayContainer.querySelector('.popover-body')?.textContent).toContain(
+        'Popover content'
+      );
+    });
+
+    it('should not show after being disabled', () => {
+      fixture.componentInstance.content.set('Popover content');
+      fixture.detectChanges();
+
+      fixture.componentInstance.disabled.set(true);
+      fixture.detectChanges();
+      clickButton();
+
+      expect(overlayContainer.querySelector('mdb-popover')).toBeNull();
     });
   });
 
@@ -255,3 +376,14 @@ class TestPopoverComponent3 {}
 })
 // eslint-disable-next-line @angular-eslint/component-class-suffix
 class TestPopoverComponent4 {}
+
+@Component({
+  selector: 'mdb-test-dynamic-popover',
+  template: `<button [mdbPopover]="content()" [popoverDisabled]="disabled()">MDB Button</button>`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
+})
+class TestDynamicPopoverComponent {
+  content = signal('');
+  disabled = signal(false);
+}

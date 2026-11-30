@@ -63,20 +63,17 @@ export class MdbPopoverDirective implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    if (this.popoverDisabled || (this.mdbPopover === '' && this.mdbPopoverTitle === '')) {
-      return;
-    }
-
     this._bindTriggerEvents();
   }
 
   ngOnDestroy(): void {
-    if (this._open) {
+    if (this._open || this._showTimeout) {
       this.hide();
     }
 
     this._destroy$.next();
     this._destroy$.complete();
+    this._overlayRef?.dispose();
   }
 
   private _bindTriggerEvents(): void {
@@ -116,6 +113,7 @@ export class MdbPopoverDirective implements OnInit, OnDestroy {
   }
 
   private _createOverlay(): void {
+    this._overlayRef?.dispose();
     this._overlayRef = this._overlay.create(this._createOverlayConfig());
   }
 
@@ -175,6 +173,14 @@ export class MdbPopoverDirective implements OnInit, OnDestroy {
   }
 
   show(): void {
+    if (this.popoverDisabled || (!this.mdbPopover && !this.mdbPopoverTitle)) {
+      return;
+    }
+
+    if (this._showTimeout && !this._open) {
+      return;
+    }
+
     if (this._hideTimeout) {
       this._overlayRef.detach();
       clearTimeout(this._hideTimeout);

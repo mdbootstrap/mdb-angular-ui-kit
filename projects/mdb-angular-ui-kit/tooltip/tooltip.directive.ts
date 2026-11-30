@@ -8,6 +8,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
+  TemplateRef,
   inject,
 } from '@angular/core';
 import {
@@ -31,7 +32,8 @@ import { first, takeUntil } from 'rxjs/operators';
 })
 // eslint-disable-next-line @angular-eslint/component-class-suffix
 export class MdbTooltipDirective implements OnInit, OnDestroy {
-  @Input() mdbTooltip = '';
+  @Input() mdbTooltip: string | TemplateRef<any> = '';
+  @Input() mdbTooltipData: any;
   @Input() tooltipDisabled = false;
   @Input() placement: MdbTooltipPosition = 'top';
   @Input() html = false;
@@ -63,10 +65,6 @@ export class MdbTooltipDirective implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    if (this.tooltipDisabled || this.mdbTooltip === '') {
-      return;
-    }
-
     this._bindTriggerEvents();
   }
 
@@ -77,6 +75,7 @@ export class MdbTooltipDirective implements OnInit, OnDestroy {
 
     this._destroy$.next();
     this._destroy$.complete();
+    this._overlayRef?.dispose();
   }
 
   private _bindTriggerEvents(): void {
@@ -115,6 +114,7 @@ export class MdbTooltipDirective implements OnInit, OnDestroy {
   }
 
   private _createOverlay(): void {
+    this._overlayRef?.dispose();
     this._overlayRef = this._overlay.create(this._createOverlayConfig());
   }
 
@@ -174,6 +174,14 @@ export class MdbTooltipDirective implements OnInit, OnDestroy {
   }
 
   show(): void {
+    if (this.tooltipDisabled || !this.mdbTooltip) {
+      return;
+    }
+
+    if (this._showTimeout && !this._open) {
+      return;
+    }
+
     if (this._hideTimeout || this._open) {
       this._overlayRef.detach();
       clearTimeout(this._hideTimeout);
@@ -192,6 +200,7 @@ export class MdbTooltipDirective implements OnInit, OnDestroy {
         this._tooltipRef = this._overlayRef.attach(tooltipPortal);
         this._tooltipRef.instance.title = this.mdbTooltip;
         this._tooltipRef.instance.html = this.html;
+        this._tooltipRef.instance.context = this.mdbTooltipData;
         this._tooltipRef.instance.animation = this.animation;
         this._tooltipRef.instance.animationState = 'visible';
 

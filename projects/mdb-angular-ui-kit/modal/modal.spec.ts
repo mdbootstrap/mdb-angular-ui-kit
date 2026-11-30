@@ -95,6 +95,14 @@ describe('MDB Modal', () => {
     expect(modalContainer).not.toBe(null);
   });
 
+  it('should expose the modal as a modal dialog', () => {
+    modal.open(BasicModalComponent);
+
+    const modalContainer = overlayContainerElement.querySelector('mdb-modal-container');
+    expect(modalContainer.getAttribute('role')).toBe('dialog');
+    expect(modalContainer.getAttribute('aria-modal')).toBe('true');
+  });
+
   it('should correctly add container classes', async () => {
     modal.open(BasicModalComponent, {
       containerClass: 'top',
@@ -306,6 +314,16 @@ describe('MDB Non-invasive Modal', () => {
 
   afterEach(() => {
     overlayContainer.ngOnDestroy();
+  });
+
+  it('should expose the modal as a dialog that does not block the page', () => {
+    modal.open(BasicModalComponent, {
+      nonInvasive: true,
+    });
+
+    const modalContainer = overlayContainerElement.querySelector('mdb-modal-container');
+    expect(modalContainer.getAttribute('role')).toBe('dialog');
+    expect(modalContainer.hasAttribute('aria-modal')).toBe(false);
   });
 
   it('should add non-invasive class', async () => {

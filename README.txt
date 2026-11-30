@@ -1,6 +1,6 @@
 MDB 5 Angular
 
-Version: FREE 11.0.0
+Version: FREE 11.1.0
 
 Documentation:
 https://mdbootstrap.com/docs/angular/

@@ -1,3 +1,53 @@
+## 11.1.0 (30.11.2026)
+
+### Fixes and improvements:
+
+- [Calendar](https://mdbootstrap.com/docs/angular/plugins/calendar/)
+  - Fixed all-day events being changed to timed events after saving them in the event modal
+  - Fixed times between 12:00 and 12:59 being displayed as AM in 12-hour format
+  - Fixed timed events not being displayed in every hour they overlap in the week view
+  - Fixed events on the first and last day of the week not being displayed in the list view
+  - Fixed opening the event modal for the following day after clicking the all-day row in the week view
+  - Fixed Sunday being displayed in the next week when `mondayFirst` is enabled
+  - Resolved problem with saving events that end before they start in the event modal, the end date is now marked as invalid
+- [Tooltip](https://mdbootstrap.com/docs/angular/components/tooltips/)
+  - Added fix to prevent memory leak on show and after component destroy
+  - Resolved problem with ignoring content and `tooltipDisabled` input changes made after component init
+  - Added `tooltip` role to the component
+- [Popover](https://mdbootstrap.com/docs/angular/components/popovers/)
+  - Added fix to prevent memory leak on show and after component destroy
+  - Resolved problem with ignoring content and `popoverDisabled` input changes made after component init
+- [Select](https://mdbootstrap.com/docs/angular/forms/select/)
+  - Fixed dropdown being resized multiple times on window resize after opening it several times
+  - Moved `combobox` role to the component input and added `listbox` role and `aria-activedescendant` attribute
+  - Added `aria-describedby` and `aria-invalid` attributes forwarding to the component input
+  - Added unique `id` to every option
+- [Autocomplete](https://mdbootstrap.com/docs/angular/forms/autocomplete/)
+  - Fixed custom `dropdownWidth` being replaced by the input width after window resize
+  - Fixed dropdown being resized multiple times on window resize after opening it several times
+  - Added `combobox` and `listbox` roles and `aria-activedescendant` attribute
+- [Validation](https://mdbootstrap.com/docs/angular/forms/validation/)
+  - Fixed errors thrown by `mdb-error` and `mdb-success` components in SSR mode
+  - Resolved problem with overwriting custom `id` of `mdb-error` and `mdb-success` components
+- [Tabs](https://mdbootstrap.com/docs/angular/navigation/tabs/)
+  - Fixed `(activeTabChange)` event being emitted after clicking the already active tab
+  - Added `aria-selected` attribute to the tabs and `tabpanel` role to the tab content
+- [Modal](https://mdbootstrap.com/docs/angular/components/modal/) - added `dialog` role and `aria-modal` attribute to the component
+- [Chips](https://mdbootstrap.com/docs/angular/components/chips/) - fixed form submission when adding a chip with Enter key
+- [Timepicker](https://mdbootstrap.com/docs/angular/forms/timepicker/) - fixed form control being marked as dirty when the value is set with `setValue`, `patchValue` or `reset`
+
+### New features:
+
+- [Tooltip](https://mdbootstrap.com/docs/angular/components/tooltips/) - added support for custom templates in `mdbTooltip` input and new `mdbTooltipData` input that allows to pass data to the template
+- [Calendar](https://mdbootstrap.com/docs/angular/plugins/calendar/)
+  - Added new `tooltipTemplate` input that allows to define custom template for event tooltips
+  - Added new `datepickerFormat` input that allows to set date format for date pickers in the event modal
+  - Added new `listRange` input that allows to display events from a week, a month or the current view in the list view
+  - Added new `dateFormatter` input that allows to define custom format for event dates in the list view and tooltips
+  - Added new `endBeforeStartCaption` option that allows to change the message displayed when the event ends before it starts
+
+---
+
 ## 11.0.0 (30.08.2026)
 
 This version requires Angular v22. Follow the [Angular Update Guide](https://angular.dev/update-guide) to migrate your project to Angular 22.

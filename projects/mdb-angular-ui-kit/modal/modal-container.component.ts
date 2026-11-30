@@ -52,6 +52,11 @@ export class MdbModalContainerComponent implements OnInit, AfterViewInit, OnDest
   private _focusTrap: ConfigurableFocusTrap;
 
   @HostBinding('class.modal') modal = true;
+  @HostBinding('attr.role') role = 'dialog';
+  @HostBinding('attr.aria-modal')
+  get ariaModal(): boolean | null {
+    return this._config.nonInvasive ? null : true;
+  }
   @HostBinding('class.fade')
   get hasAnimation(): boolean {
     return this._config.animation;

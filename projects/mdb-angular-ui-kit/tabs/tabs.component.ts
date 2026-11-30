@@ -108,7 +108,7 @@ export class MdbTabsComponent implements AfterContentInit, OnDestroy {
   setActiveTab(index: number): void {
     const activeTab = this.tabs.toArray()[index];
 
-    if (!activeTab || (activeTab && activeTab.disabled)) {
+    if (!activeTab || activeTab.disabled || activeTab.active) {
       return;
     }
 

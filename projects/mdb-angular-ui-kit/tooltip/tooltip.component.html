@@ -1,4 +1,13 @@
-@if (html) {
+@if (isTemplate) {
+<div
+  [@fade]="animationState"
+  (@fade.done)="onAnimationEnd($event)"
+  [@.disabled]="!animation"
+  class="tooltip-inner"
+>
+  <ng-container [ngTemplateOutlet]="$any(title)" [ngTemplateOutletContext]="context"></ng-container>
+</div>
+} @else if (html) {
 <div
   [@fade]="animationState"
   (@fade.done)="onAnimationEnd($event)"
@@ -6,7 +15,7 @@
   [innerHTML]="title"
   class="tooltip-inner"
 ></div>
-} @if (!html) {
+} @else {
 <div
   [@fade]="animationState"
   (@fade.done)="onAnimationEnd($event)"

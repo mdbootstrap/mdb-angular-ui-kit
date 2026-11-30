@@ -9,11 +9,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MdbTabComponent } from './tab.component';
-import { MdbTabsComponent } from './tabs.component';
+import { MdbTabChange, MdbTabsComponent } from './tabs.component';
 import { MdbTabsModule } from './tabs.module';
 
 const tabsTemplate = `
-<mdb-tabs [pills]="pills" [fill]="fill" [justified]="justified" [vertical]="vertical" [navColumnClass]="navColumnClass" [contentColumnClass]="contentColumnClass">
+<mdb-tabs [pills]="pills" [fill]="fill" [justified]="justified" [vertical]="vertical" [navColumnClass]="navColumnClass" [contentColumnClass]="contentColumnClass" (activeTabChange)="tabChanges.push($event)">
     <mdb-tab title="Tab 1" [disabled]="firstTabDisabled">Tab 1 content</mdb-tab>
     <mdb-tab title="Tab 2" [disabled]="secondTabDisabled">Tab 2 content</mdb-tab>
     <mdb-tab title="Tab 3" [disabled]="thirdTabDisabled">Tab 3 content</mdb-tab>
@@ -44,6 +44,7 @@ export class TabsTestComponent {
   secondTabDisabled = false;
   thirdTabDisabled = false;
   showHiddenTab = false;
+  tabChanges: MdbTabChange[] = [];
 
   @ViewChild(MdbTabsComponent) tabsComponent: MdbTabsComponent;
   @ViewChildren(MdbTabComponent) tabComponents: QueryList<MdbTabComponent>;
@@ -150,6 +151,21 @@ describe('MDB Tabs', () => {
     fixture.detectChanges();
 
     expect(tabLinks[2].nativeElement.classList.contains('active')).toBe(true);
+  });
+
+  it('should expose which tab is selected and its panels to assistive technology', () => {
+    const tabLinks = fixture.debugElement.queryAll(By.css('[role="tab"]'));
+    const tabPanels = fixture.debugElement.queryAll(By.css('[role="tabpanel"]'));
+    const selectedStates = () =>
+      tabLinks.map((link) => link.nativeElement.getAttribute('aria-selected'));
+
+    expect(tabPanels.length).toBe(tabLinks.length);
+    expect(selectedStates()).toEqual(['false', 'true', 'false', 'false']);
+
+    tabLinks[2].nativeElement.click();
+    fixture.detectChanges();
+
+    expect(selectedStates()).toEqual(['false', 'false', 'true', 'false']);
   });
 
   it('should add disabled class to disabled tab link', () => {
@@ -276,6 +292,53 @@ describe('MDB Tabs', () => {
 
     expect(tabs[1].active).toBe(false);
     expect(tabs[2].active).toBe(true);
+  });
+
+  it('should emit activeTabChange for the initially selected tab', () => {
+    expect(component.tabChanges.map((change) => change.index)).toEqual([1]);
+  });
+
+  it('should not emit activeTabChange and keep content shown when the active tab is clicked', async () => {
+    const tabLinks = fixture.debugElement.queryAll(By.css('.nav-link'));
+    const tabPanes = fixture.debugElement.queryAll(By.css('.tab-pane'));
+
+    tabLinks[1].nativeElement.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.tabChanges.length).toBe(1);
+    expect(tabLinks[1].nativeElement.classList.contains('active')).toBe(true);
+    expect(tabPanes[1].nativeElement.classList.contains('active')).toBe(true);
+    expect(tabPanes[1].nativeElement.classList.contains('show')).toBe(true);
+  });
+
+  it('should emit activeTabChange once with the clicked tab index when another tab is clicked', () => {
+    const tabLinks = fixture.debugElement.queryAll(By.css('.nav-link'));
+
+    tabLinks[2].nativeElement.click();
+    fixture.detectChanges();
+
+    expect(component.tabChanges.map((change) => change.index)).toEqual([1, 2]);
+  });
+
+  it('should activate the neighbouring tab when the active tab is removed', () => {
+    component.showHiddenTab = true;
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+
+    fixture.debugElement.queryAll(By.css('.nav-link'))[4].nativeElement.click();
+    fixture.detectChanges();
+
+    component.showHiddenTab = false;
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+
+    const tabLinks = fixture.debugElement.queryAll(By.css('.nav-link'));
+
+    expect(tabLinks.length).toBe(4);
+    expect(tabLinks[3].nativeElement.classList.contains('active')).toBe(true);
+    expect(component.tabChanges.map((change) => change.index)).toEqual([1, 4, 3]);
   });
 
   it('should render custom title content when mdbTabTitle directive and ng-template is used', () => {

@@ -18,6 +18,7 @@
       [class.active]="tab.active"
       [class.disabled]="tab.disabled"
       role="tab"
+      [attr.aria-selected]="tab.active"
     >
       @if (tab.titleContent) {
       <ng-template [cdkPortalOutlet]="tab.titleContent"></ng-template>
@@ -34,6 +35,7 @@
   @for (tab of tabs; track tab) {
   <div
     class="tab-pane"
+    role="tabpanel"
     [ngClass]="{
       fade: tab.fade,
       active: tab.active,

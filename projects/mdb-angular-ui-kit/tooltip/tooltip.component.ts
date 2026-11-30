@@ -4,6 +4,7 @@ import {
   Component,
   HostBinding,
   Input,
+  TemplateRef,
 } from '@angular/core';
 import { trigger, style, animate, transition, state, AnimationEvent } from '@angular/animations';
 import { Subject } from 'rxjs';
@@ -22,11 +23,17 @@ import { Subject } from 'rxjs';
   standalone: false,
 })
 export class MdbTooltipComponent {
-  @Input() title: string;
+  @Input() title: string | TemplateRef<any>;
   @Input() html: boolean;
+  @Input() context: any;
   @Input() animation: boolean;
 
   @HostBinding('class.tooltip') tooltip = true;
+  @HostBinding('attr.role') role = 'tooltip';
+
+  get isTemplate(): boolean {
+    return this.title instanceof TemplateRef;
+  }
 
   readonly _hidden: Subject<void> = new Subject();
 
